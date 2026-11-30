@@ -3,41 +3,104 @@ name: "Functional Tests"
 on:
   workflow_dispatch:
   push:
+  pull_request:
   schedule:
     - cron: '12 6 3 */2 *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   irulescan-action:
     runs-on: ubuntu-latest
     name: "Workflow"
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Run irulescan-action
-        uses: simonkowallik/irulescan-action@main
-        id: my_irulescan_action_id
+      # the action of this commit, not a released one
+      - name: Scan the repository
+        uses: ./
+        id: scan
 
-      - name: Save irulescan output to file
+      - name: Check the result
+        env:
+          RESULT: ${{ steps.scan.outputs.result }}
         run: |
-          cat << 'EOF' > irulescan_result.json
-          ${{ steps.my_irulescan_action_id.outputs.result }}
-          EOF
+          printf '%s\n' "$RESULT" > result.json
+          jq -e 'length == 3' result.json
+          jq -e 'map(.filepath) | sort == ["example/irules/expr1.tcl", "example/irules/expr2.irule", "example/irules/ok.irule"]' result.json
 
       - name: Convert json to yaml using yq
-        uses: mikefarah/yq@master
+        uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
         with:
-          cmd: yq -p=json -o=yaml irulescan_result.json
+          cmd: yq -p=json -o=yaml result.json
 
-      - name: Run irulescan-action with custom docker CMD
-        uses: simonkowallik/irulescan-action@main
-        id: irulescan_action_custom_cmd
+      - name: Expected results match
+        uses: ./
+        with:
+          scandir: example
+          expected_results_file: example/expected_results.json
+
+      - name: Expected results do not match
+        uses: ./
+        id: mismatch
+        continue-on-error: true
+        with:
+          scandir: example
+          expected_results_file: example/results_dont_match.json
+
+      - name: Custom file extensions
+        uses: ./
+        id: extensions
+        with:
+          scandir: example
+          file_extensions: .txt
+
+      - name: Custom docker CMD
+        uses: ./
+        id: custom_cmd
         with:
           cmd: irulescan check example/irules/non_default_extension.txt
 
-      - name: Check custom docker CMD output
+      - name: fail_on dangerous
+        uses: ./
+        id: fail_on
+        continue-on-error: true
+        with:
+          scandir: example
+          fail_on: dangerous
+
+      - name: options and SARIF
+        uses: ./
+        id: sarif
+        with:
+          scandir: example
+          options: --no-warn
+          sarif_file: out/irulescan.sarif
+
+      - name: Check the outcomes and outputs
+        env:
+          MISMATCH: ${{ steps.mismatch.outcome }}
+          MISMATCH_RESULT: ${{ steps.mismatch.outputs.result }}
+          EXTENSIONS_RESULT: ${{ steps.extensions.outputs.result }}
+          CUSTOM_CMD_RESULT: ${{ steps.custom_cmd.outputs.result }}
+          FAIL_ON: ${{ steps.fail_on.outcome }}
+          SARIF_RESULT: ${{ steps.sarif.outputs.result }}
         run: |
-          cat << 'EOF' > irulescan_output.txt
-          ${{ steps.irulescan_action_custom_cmd.outputs.result }}
-          EOF
-          grep -i 'warning' irulescan_output.txt
+          set -x
+          [ "$MISMATCH" = failure ]
+          printf '%s\n' "$MISMATCH_RESULT" | grep -F 'irules/ok.irule'
+          printf '%s\n' "$EXTENSIONS_RESULT" | jq -e 'map(.filepath) == ["irules/non_default_extension.txt"]'
+          printf '%s\n' "$CUSTOM_CMD_RESULT" | jq -e '.[0].warning | length == 1'
+          [ "$FAIL_ON" = failure ]
+          printf '%s\n' "$SARIF_RESULT" | jq -e '[.[].warning[]] | length == 0'
+          jq -e '.runs[0].results | length > 0' out/irulescan.sarif
+          jq -e '[.runs[0].results[].locations[].physicalLocation.artifactLocation.uri] | all(startswith("example/irules/"))' out/irulescan.sarif

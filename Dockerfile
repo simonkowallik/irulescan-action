@@ -1,22 +1,11 @@
-FROM cgr.dev/chainguard/glibc-dynamic:latest-dev AS dev-container
+# The image of the irulescan release: its "dev" flavor has irulescan, bash and busybox.
+# Pinned by digest; to move to a new release, see "Updating irulescan" in README.md.
+ARG IRULESCAN_IMAGE=ghcr.io/simonkowallik/irulescan:3.1.0-dev
+FROM ${IRULESCAN_IMAGE}
 
-FROM ghcr.io/simonkowallik/irulescan@sha256:ddf62a70606f3f52133ddb2c5fc4fe43de3ae0d3094def48ca237390a94a659d AS irulescan-container
-
-#FROM cgr.dev/chainguard/glibc-dynamic:latest as target-container
-FROM scratch
-COPY --from=irulescan-container / /
-
-# busybox for entrypoint.sh
-COPY --from=dev-container /bin/busybox /bin/busybox
-# busybox command aliases
-COPY --from=dev-container /bin/sh /bin/sh
-COPY --from=dev-container /bin/cat /bin/cat
-COPY --from=dev-container /usr/bin/realpath /usr/bin/realpath
-# busybox depends on libxcrypt
-COPY --from=dev-container /usr/lib/libcrypt.so* /usr/lib/
-# sbom
-COPY --from=dev-container /var/lib/db/sbom/busybox* /var/lib/db/sbom/
-COPY --from=dev-container var/lib/db/sbom/libxcrypt* /var/lib/db/sbom/
+# GitHub runs Docker actions as the image's user and expects root: the workspace and the
+# files of GITHUB_OUTPUT belong to the runner's user. The irulescan images run as uid 1000.
+USER root
 
 COPY entrypoint.sh /entrypoint.sh
 

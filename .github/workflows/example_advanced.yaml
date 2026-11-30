@@ -6,32 +6,40 @@ on:
   schedule:
     - cron: '12 6 3 */2 *'
 
+permissions:
+  contents: read
+
 jobs:
   irulescan-action:
     runs-on: ubuntu-latest
     name: "Workflow"
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run irulescan-action
         uses: simonkowallik/irulescan-action@v3
         id: my_irulescan_action_id
 
       - name: Save irulescan output to file
-        run: |
-          cat << 'EOF' > irulescan_result.json
-          ${{ steps.my_irulescan_action_id.outputs.result }}
-          EOF
+        env:
+          RESULT: ${{ steps.my_irulescan_action_id.outputs.result }}
+        run: printf '%s\n' "$RESULT" > irulescan_result.json
 
       - name: "Do whatever you need to do with the output file"
         run: |
           cat irulescan_result.json
 
       - name: "Example 1: json2yaml"
-        uses: mikefarah/yq@master
+        uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
+        id: json2yaml
         with:
           cmd: yq -p=json -o=yaml irulescan_result.json
 
       - name: "Example 2: json2yaml : Print result"
-        run: echo "${{ steps.json2yaml.outputs.output }}"
+        env:
+          YAML_RESULT: ${{ steps.json2yaml.outputs.result }}
+        run: echo "$YAML_RESULT"
