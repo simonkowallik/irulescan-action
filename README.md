@@ -105,4 +105,4 @@ The [`example/`](example/) folder contains example iRules and a [JSON file](exam
 
 ## Updating irulescan
 
-The `Dockerfile` names the `dev` image of an irulescan release by digest. For a new release, set `IRULESCAN_IMAGE` to `ghcr.io/simonkowallik/irulescan:<version>-dev@sha256:<digest>` (the digest that `docker buildx imagetools inspect` shows for the tag; verify it first with `cosign verify --key signkeys/cosign.pub` from the irulescan repository).
+The `Dockerfile` names the `dev` image of an irulescan release by digest. For a new release, set `IRULESCAN_IMAGE` to `ghcr.io/simonkowallik/irulescan:<version>-dev@sha256:<digest>` (the digest that `docker buildx imagetools inspect` shows for the tag; verify it first with `cosign verify --key signkeys/cosign.pub` from the irulescan repository, cosign 3 or later).
