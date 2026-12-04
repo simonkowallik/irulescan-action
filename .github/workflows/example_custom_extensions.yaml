@@ -6,22 +6,30 @@ on:
   schedule:
     - cron: '12 6 3 */2 *'
 
+permissions:
+  contents: read
+
 jobs:
   irulescan-action:
     runs-on: ubuntu-latest
     name: "Workflow"
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run irulescan-action with custom file extensions
-        uses: simonkowallik/irulescan-action@v3
+        uses: simonkowallik/irulescan-action@v4
         id: my_irulescan_action_id
         with:
           file_extensions: '.txt'
           scandir: 'example/'
 
       - name: Show irulescan output
+        env:
+          RESULT: ${{ steps.my_irulescan_action_id.outputs.result }}
         run: |
           echo "irulescan results:"
-          echo "${{ steps.my_irulescan_action_id.outputs.result }}"
+          echo "$RESULT"

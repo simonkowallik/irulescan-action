@@ -6,17 +6,23 @@ on:
   schedule:
     - cron: '12 6 3 */2 *'
 
+permissions:
+  contents: read
+
 jobs:
   irulescan-action:
     runs-on: ubuntu-latest
     name: "Workflow"
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run irulescan-action
-        uses: simonkowallik/irulescan-action@v3
+        uses: simonkowallik/irulescan-action@v4
         with:
           scandir: example
-          # the irulescan action output does not differ from specified file, otherwise this step would fail
+          # the scan of example/ does not differ from the file, otherwise this step would fail
           expected_results_file: example/expected_results.json
