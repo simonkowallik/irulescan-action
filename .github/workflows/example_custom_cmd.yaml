@@ -21,6 +21,6 @@ jobs:
           persist-credentials: false
 
       - name: Run irulescan-action with custom docker CMD
-        uses: simonkowallik/irulescan-action@v3
+        uses: simonkowallik/irulescan-action@v4
         with:
           cmd: irulescan check example/irules/non_default_extension.txt

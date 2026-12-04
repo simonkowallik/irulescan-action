@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run irulescan-action
-        uses: simonkowallik/irulescan-action@v3
+        uses: simonkowallik/irulescan-action@v4
 ```
 
 Some behavior can be modified, see *inputs* below.
@@ -67,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: simonkowallik/irulescan-action@v3
+      - uses: simonkowallik/irulescan-action@v4
         with:
           sarif_file: irulescan.sarif
 
@@ -79,9 +79,9 @@ jobs:
 
 The findings then appear in the *Security* tab of the repository and in pull requests.
 
-### Upgrading from irulescan 3.0
+### Upgrading from v3
 
-irulescan 3.1.0 reports more findings (code it skipped before, invalid regular expressions, ...) and `line` is now the line of the finding itself. Regenerate an `expected_results_file` with the new version: run the action without `expected_results_file` and save its `result`, or run `docker run --rm -v "$PWD:/scandir" ghcr.io/simonkowallik/irulescan:3.1.0` in `scandir`.
+`v4` of the action runs irulescan 3.1.0, `v3` stays with irulescan 3.0. irulescan 3.1.0 reports more findings (code it skipped before, invalid regular expressions, ...) and `line` is now the line of the finding itself. Regenerate an `expected_results_file` with the new version: run the action without `expected_results_file` and save its `result`, or run `docker run --rm -v "$PWD:/scandir" ghcr.io/simonkowallik/irulescan:3.1.0` in `scandir`.
 
 `expected_results_file` now compares the scan of the whole `scandir` with the file: an iRule that the file does not list is reported as a difference. Before, only the iRules listed in the file were scanned.
 

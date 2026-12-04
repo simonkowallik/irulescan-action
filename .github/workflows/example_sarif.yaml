@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
 
       - name: Run irulescan-action
-        uses: simonkowallik/irulescan-action@v3
+        uses: simonkowallik/irulescan-action@v4
         with:
           scandir: example
           # findings as SARIF, file paths relative to the repository

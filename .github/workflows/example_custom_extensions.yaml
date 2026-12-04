@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
 
       - name: Run irulescan-action with custom file extensions
-        uses: simonkowallik/irulescan-action@v3
+        uses: simonkowallik/irulescan-action@v4
         id: my_irulescan_action_id
         with:
           file_extensions: '.txt'

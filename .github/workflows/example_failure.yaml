@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
 
       - name: Run irulescan-action
-        uses: simonkowallik/irulescan-action@v3
+        uses: simonkowallik/irulescan-action@v4
         id: irulescan_action_id
         continue-on-error: true  # report success even when this step fails
         with:
